@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>The Electric Sheep Book Bar | Book Bar Prague</title>
+    <!-- Google Fonts & Leaflet for smooth map (no API key needed) -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: #0B0A0C;
+            color: #EBE5D9;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* ---------- MEGA TRENDY INTRO ANIMATION (cyber / electric sheep vibe) ---------- */
+        .intro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 20%, #0e0c1a, #030103);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            backdrop-filter: blur(4px);
+            transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 1.6s;
+            will-change: opacity;
+        }
+
+        .intro-overlay.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .intro-animation {
+            text-align: center;
+            animation: glitchFloat 2s infinite alternate ease-in-out;
+        }
+
+        @keyframes glitchFloat {
+            0% { transform: translateY(0px) scale(1); text-shadow: 0 0 2px #ff00cc, 0 0 5px #00e0ff; }
+            100% { transform: translateY(-12px) scale(1.02); text-shadow: 0 0 12px #b300ff, 0 0 20px #00ffff; }
+        }
+
+        .neon-logo {
+            font-size: 5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFE6B0, #D46BFF, #3CE0E8);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -2px;
+            animation: shimmer 2.5s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .intro-sub {
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            margin-top: 1rem;
+            color: #bfb5f0;
+            opacity: 0;
+            transform: translateY(25px);
+            animation: slideUp 0.8s forwards 0.5s;
+        }
+
+        @keyframes slideUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* main content */
+        .main-content {
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .main-content.visible {
+            opacity: 1;
+        }
+
+        /* electric textile background (subtle grid) */
+        .bg-sheep {
+            background-image: 
+                linear-gradient(rgba(80, 70, 130, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(80, 70, 130, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* header */
+        header {
+            padding: 1.2rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(11, 10, 12, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(180, 130, 255, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            font-size: 1.7rem;
+            font-weight: 700;
+            background: linear-gradient(145deg, #FFE6B0, #C978FF);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .brand small {
+            font-size: 0.75rem;
+            color: #af9eff;
+        }
+
+        .lang-switch {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            background: none;
+            border: 1px solid #7e6bcd;
+            color: #ddd4ff;
+            padding: 0.3rem 0.9rem;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+
+        .lang-btn.active, .lang-btn:hover {
+            background: #b77eff;
+            border-color: #b77eff;
+            color: #0b0a0c;
+        }
+
+        /* hero section */
+        .hero {
+            min-height: 85vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            background: radial-gradient(ellipse at 50% 30%, #161222, #07060a);
+        }
+
+        .hero h1 {
+            font-size: clamp(2.6rem, 7vw, 5rem);
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 650px;
+            margin: 1rem auto;
+            color: #cfc4f0;
+        }
+
+        .btn-neon {
+            display: inline-block;
+            background: linear-gradient(95deg, #b86eff, #673ab7);
+            color: white;
+            padding: 0.85rem 2.2rem;
+            border-radius: 60px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 1.2rem;
+            box-shadow: 0 0 12px #b77effaa;
+            transition: 0.2s;
+        }
+
+        .btn-neon:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 22px #d28eff;
+        }
+
+        section {
+            padding: 5rem 2rem;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 2.3rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            font-weight: 600;
+            position: relative;
+        }
+        .section-title:after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 3px;
+            background: linear-gradient(90deg, #c06eff, #50e5ff);
+            margin: 0.6rem auto;
+            border-radius: 4px;
+        }
+
+        /* advantages grid */
+        .grid-adv {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+        .adv-card {
+            background: #11100fcc;
+            backdrop-filter: blur(8px);
+            border: 1px solid #372f62;
+            border-radius: 32px;
+            padding: 2rem;
+            flex: 1 1 230px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .adv-card:hover { transform: translateY(-8px); border-color: #bd8eff; background: #181424cc; }
+
+        /* services */
+        .services-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+        .service-item {
+            background: #15121c;
+            border-radius: 28px;
+            padding: 1.8rem;
+            width: 260px;
+            text-align: center;
+            border: 1px solid #2c2550;
+        }
+
+        /* assortment (books & drinks) */
+        .assortment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 2rem;
+        }
+        .item-card {
+            background: #110e17;
+            border-radius: 32px;
+            padding: 1.6rem;
+            text-align: center;
+            border: 1px solid #3f3270;
+        }
+        .item-emoji {
+            font-size: 3rem;
+            background: #1f1b2c;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            border-radius: 50%;
+        }
+
+        .map-container {
+            height: 380px;
+            width: 100%;
+            border-radius: 32px;
+            overflow: hidden;
+            border: 1px solid #6b53b3;
+            box-shadow: 0 12px 25px black;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background: #050407;
+            border-top: 1px solid #2c2250;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 720px) {
+            header { flex-direction: column; gap: 0.8rem; }
+            section { padding: 3rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Intro Overlay with electric sheep vibe -->
+<div id="introOverlay" class="intro-overlay">
+    <div class="intro-animation">
+        <div class="neon-logo">⚡🐑📖</div>
+        <div class="neon-logo" style="font-size:3.2rem; margin-top:0.2rem;">The Electric Sheep</div>
+        <div class="intro-sub">BOOK • BAR • ALTERNATIVE VIBES</div>
+    </div>
+</div>
+
+<div id="mainContent" class="main-content bg-sheep">
+    <header>
+        <div class="brand">⚡ THE ELECTRIC SHEEP <small>Book Bar</small></div>
+        <div class="lang-switch">
+            <button class="lang-btn active" data-lang="cs">🇨🇿 ČESKY</button>
+            <button class="lang-btn" data-lang="en">🇬🇧 ENGLISH</button>
+            <button class="lang-btn" data-lang="de">🇩🇪 DEUTSCH</button>
+            <button class="lang-btn" data-lang="ru">🇷🇺 РУССКИЙ</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- INTRO/HERO SECTION -->
+        <section class="hero" id="home">
+            <div>
+                <h1 data-i18n="hero_title">Knihy · Káva · Noční elektrika</h1>
+                <p data-i18n="hero_desc">LGBTQ+ friendly literární bar v srdci Žižkova. Nápoje, události a komunita snílků.</p>
+                <a href="#mapa" class="btn-neon" data-i18n="hero_btn">✨ Najít na mapě ✨</a>
+            </div>
+        </section>
+
+        <!-- ADVANTAGES SECTION -->
+        <section id="vyhody">
+            <h2 class="section-title" data-i18n="advantages_title">Proč právě my?</h2>
+            <div class="grid-adv">
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.5rem;">🏳️‍🌈</div><h3 data-i18n="adv1_title">Safe space</h3><p data-i18n="adv1_desc">LGBTQ+ friendly & inkluzivní prostředí pro všechny.</p></div>
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.5rem;">📖🍷</div><h3 data-i18n="adv2_title">Knihy + drinky</h3><p data-i18n="adv2_desc">Unikátní koncept spojení literatury a koktejlů.</p></div>
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.5rem;">🎤</div><h3 data-i18n="adv3_title">Živé akce</h3><p data-i18n="adv3_desc">Čtení poezie, autorská čtení, vinyl nights.</p></div>
+                <div class="adv-card"><div class="adv-icon" style="font-size:2.5rem;">⚡</div><h3 data-i18n="adv4_title">Electric vibe</h3><p data-i18n="adv4_desc">Retro-futuristická atmosféra & neonové osvětlení.</p></div>
+            </div>
+        </section>
+
+        <!-- SERVICES SECTION (služby) -->
+        <section id="sluzby">
+            <h2 class="section-title" data-i18n="services_title">Co u nás najdete</h2>
+            <div class="services-flex">
+                <div class="service-item"><div style="font-size:2rem;">☕</div><h4 data-i18n="serv1">Kavárna & bar</h4><p data-i18n="serv1d">Espresso, pivní speciály, originální koktejly.</p></div>
+                <div class="service-item"><div style="font-size:2rem;">📚</div><h4 data-i18n="serv2">Knihkupectví</h4><p data-i18n="serv2d">Nezávislá literatura, komiksy, queer tituly.</p></div>
+                <div class="service-item"><div style="font-size:2rem;">🎧</div><h4 data-i18n="serv3">Kulturní centrum</h4><p data-i18n="serv3d">Vernisáže, koncerty, literární večery.</p></div>
+                <div class="service-item"><div style="font-size:2rem;">🎮</div><h4 data-i18n="serv4">Deskovky & kvízy</h4><p data-i18n="serv4d">Každý čtvrtek kvíz a hraní deskových her.</p></div>
+            </div>
+        </section>
+
+        <!-- ASSORTMENT (nabídka knih & nápojů) -->
+        <section id="sortiment">
+            <h2 class="section-title" data-i18n="assort_title">Nabídka momentálně</h2>
+            <div class="assortment-grid">
+                <div class="item-card"><div class="item-emoji">📖✨</div><h4 data-i18n="item1">Česká & světová literatura</h4><p data-i18n="item1d">Beat generation, sci-fi, queer poetika.</p></div>
+                <div class="item-card"><div class="item-emoji">🍸⚡</div><h4 data-i18n="item2">Signature koktejly</h4><p data-i18n="item2d">"Electric Sheep" – gin, tonic, matcha & limetka.</p></div>
+                <div class="item-card"><div class="item-emoji">☕🌙</div><h4 data-i18n="item3">Noční káva & raw dorty</h4><p data-i18n="item3d">Fair trade káva, veganské dezerty.</p></div>
+                <div class="item-card"><div class="item-emoji">📀🎧</div><h4 data-i18n="item4">Vinyl listening sessions</h4><p data-i18n="item4d">Každou sobotu večer DJ sety a vinylová seance.</p></div>
+            </div>
+        </section>
+
+        <!-- GOOGLE MAPS + BUSINESS INFO (coordinates from URL, address extracted from map preview) -->
+        <section id="mapa">
+            <h2 class="section-title" data-i18n="map_title">Najdete nás tady</h2>
+            <div class="map-container" id="sheepMap"></div>
+            <div style="text-align: center; margin-top: 1.8rem;">
+                <p data-i18n="address"><strong>📍 Adresa:  (Podle mapy) Žižkov / Praha 3, 130 00 Praha, Česko</strong><br><span style="font-size:0.9rem;">(přesná ulice bude doplněna — dle mapy: poblíž náměstí Jiřího z Poděbrad / okolí)</span></p>
+                <p>⚡ <span data-i18n="status_current">Dočasně zavřeno — sledujte sociální sítě pro znovuotevření</span> ⚡</p>
+                <p data-i18n="socials">📱 FB / IG: @ElectricSheepBookBar | LGBTQ+ friendly</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2025 The Electric Sheep Book Bar — dreams & electric pages</p>
+    </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // MULTILINGUAL FULL DATA (cs, en, de, ru)
+    const translations = {
+        cs: {
+            hero_title: "Knihy · Káva · Noční elektrika",
+            hero_desc: "LGBTQ+ friendly literární bar v srdci Žižkova. Nápoje, události a komunita snílků.",
+            hero_btn: "✨ Najít na mapě ✨",
+            advantages_title: "Proč právě my?",
+            adv1_title: "Safe space", adv1_desc: "LGBTQ+ friendly & inkluzivní prostředí pro všechny.",
+            adv2_title: "Knihy + drinky", adv2_desc: "Unikátní koncept spojení literatury a koktejlů.",
+            adv3_title: "Živé akce", adv3_desc: "Čtení poezie, autorská čtení, vinyl nights.",
+            adv4_title: "Electric vibe", adv4_desc: "Retro-futuristická atmosféra & neonové osvětlení.",
+            services_title: "Co u nás najdete",
+            serv1: "Kavárna & bar", serv1d: "Espresso, pivní speciály, originální koktejly.",
+            serv2: "Knihkupectví", serv2d: "Nezávislá literatura, komiksy, queer tituly.",
+            serv3: "Kulturní centrum", serv3d: "Vernisáže, koncerty, literární večery.",
+            serv4: "Deskovky & kvízy", serv4d: "Každý čtvrtek kvíz a hraní deskových her.",
+            assort_title: "Nabídka momentálně",
+            item1: "Česká & světová literatura", item1d: "Beat generation, sci-fi, queer poetika.",
+            item2: "Signature koktejly", item2d: "'Electric Sheep' – gin, tonic, matcha & limetka.",
+            item3: "Noční káva & raw dorty", item3d: "Fair trade káva, veganské dezerty.",
+            item4: "Vinyl listening sessions", item4d: "Každou sobotu večer DJ sety.",
+            map_title: "Najdete nás tady", address: "📍 Adresa: Žižkov, poblíž ulice Heřmanova / Náměstí Jiřího z Poděbrad, Praha 3",
+            status_current: "Dočasně zavřeno — sledujte sociální sítě pro znovuotevření",
+            socials: "📱 FB / IG: @ElectricSheepBookBar | LGBTQ+ friendly"
+        },
+        en: {
+            hero_title: "Books · Coffee · Electric nights",
+            hero_desc: "LGBTQ+ friendly literary bar in the heart of Žižkov. Drinks, events & community of dreamers.",
+            hero_btn: "✨ Find on map ✨",
+            advantages_title: "Why us?",
+            adv1_title: "Safe space", adv1_desc: "LGBTQ+ friendly & inclusive environment for everyone.",
+            adv2_title: "Books + drinks", adv2_desc: "Unique concept merging literature and cocktails.",
+            adv3_title: "Live events", adv3_desc: "Poetry readings, author nights, vinyl sessions.",
+            adv4_title: "Electric vibe", adv4_desc: "Retro-futuristic atmosphere & neon lighting.",
+            services_title: "What we offer",
+            serv1: "Café & bar", serv1d: "Espresso, craft beer, signature cocktails.",
+            serv2: "Bookstore", serv2d: "Independent lit, comics, queer titles.",
+            serv3: "Cultural hub", serv3d: "Exhibitions, concerts, literary evenings.",
+            serv4: "Board games & quizzes", serv4d: "Quiz night every Thursday + board games.",
+            assort_title: "Current selection",
+            item1: "Czech & world lit", item1d: "Beat generation, sci-fi, queer poetry.",
+            item2: "Signature cocktails", item2d: "'Electric Sheep' – gin, tonic, matcha & lime.",
+            item3: "Late coffee & raw cakes", item3d: "Fair trade coffee, vegan desserts.",
+            item4: "Vinyl listening sessions", item4d: "Saturday DJ sets & vinyl nights.",
+            map_title: "Find us here", address: "📍 Address: Žižkov, near Heřmanova / Jiřího z Poděbrad square, Prague 3",
+            status_current: "Temporarily closed — follow social media for reopening",
+            socials: "📱 FB / IG: @ElectricSheepBookBar | LGBTQ+ friendly"
+        },
+        de: {
+            hero_title: "Bücher · Kaffee · Elektrische Nächte",
+            hero_desc: "LGBTQ+ freundliche Literaturbar im Herzen von Žižkov. Getränke, Events & Gemeinschaft der Träumer.",
+            hero_btn: "✨ Auf Karte finden ✨",
+            advantages_title: "Warum wir?",
+            adv1_title: "Safe space", adv1_desc: "LGBTQ+ freundlich & inklusive Atmosphäre.",
+            adv2_title: "Bücher + Drinks", adv2_desc: "Einzigartiges Konzept zwischen Literatur und Cocktails.",
+            adv3_title: "Live-Events", adv3_desc: "Lesungen, Poetry Slams, Vinyl-Abende.",
+            adv4_title: "Electric Vibe", adv4_desc: "Retro-futuristische Atmosphäre & Neonbeleuchtung.",
+            services_title: "Unser Angebot",
+            serv1: "Café & Bar", serv1d: "Espresso, Bierspezialitäten, Cocktails.",
+            serv2: "Buchhandlung", serv2d: "Unabhängige Literatur, Comics, queere Titel.",
+            serv3: "Kulturzentrum", serv3d: "Ausstellungen, Konzerte, Literaturabende.",
+            serv4: "Brettspiele & Quiz", serv4d: "Jeden Donnerstag Quiz und Spieleabend.",
+            assort_title: "Aktuelle Auswahl",
+            item1: "Tschechische & Weltliteratur", item1d: "Beat Generation, Sci-Fi, queere Poesie.",
+            item2: "Signature Cocktails", item2d: "„Electric Sheep“ – Gin, Tonic, Matcha & Limette.",
+            item3: "Später Kaffee & Rohkostkuchen", item3d: "Fair Trade Kaffee, vegane Desserts.",
+            item4: "Vinyl Listening Sessions", item4d: "Jeden Samstag DJ-Sets.",
+            map_title: "Hier finden Sie uns", address: "📍 Adresse: Žižkov, Nähe Heřmanova / Jiřího z Poděbrad Platz, Prag 3",
+            status_current: "Vorübergehend geschlossen — folgt unseren Sozialen Medien für Wiedereröffnung",
+            socials: "📱 FB / IG: @ElectricSheepBookBar | LGBTQ+ freundlich"
+        },
+        ru: {
+            hero_title: "Книги · Кофе · Электрические ночи",
+            hero_desc: "LGBTQ+ френдли литературный бар в сердце Жижкова. Напитки, события и сообщество мечтателей.",
+            hero_btn: "✨ Найти на карте ✨",
+            advantages_title: "Почему мы?",
+            adv1_title: "Безопасное пространство", adv1_desc: "LGBTQ+ френдли и инклюзивная среда для всех.",
+            adv2_title: "Книги + напитки", adv2_desc: "Уникальная концепция сочетания литературы и коктейлей.",
+            adv3_title: "Живые события", adv3_desc: "Поэтические чтения, авторские вечера, винил-вечеринки.",
+            adv4_title: "Электрический вайб", adv4_desc: "Ретро-футуристическая атмосфера и неон.",
+            services_title: "Наши услуги",
+            serv1: "Кафе и бар", serv1d: "Эспрессо, крафтовое пиво, авторские коктейли.",
+            serv2: "Книжный магазин", serv2d: "Независимая литература, комиксы, книги ЛГБТК+.",
+            serv3: "Культурный центр", serv3d: "Выставки, концерты, литературные вечера.",
+            serv4: "Настолки и викторины", serv4d: "Каждый четверг викторина и игры.",
+            assort_title: "Ассортимент",
+            item1: "Чешская и мировая литература", item1d: "Бит-поколение, научная фантастика, квир-поэзия.",
+            item2: "Фирменные коктейли", item2d: "«Электрическая овца» – джин, тоник, матча и лайм.",
+            item3: "Ночной кофе и сыроедческие торты", item3d: "Справедливая торговля, веганские десерты.",
+            item4: "Винил-сет", item4d: "Каждую субботу диджей-сеты.",
+            map_title: "Как нас найти", address: "📍 Адрес: Жижков, район Херманова / площадь Йиржи из Подебрад, Прага 3",
+            status_current: "Временно закрыто — следите за соцсетями для возобновления работы",
+            socials: "📱 FB / IG: @ElectricSheepBookBar | LGBTQ+ friendly"
+        }
+    };
+    let currentLang = 'cs';
+
+    function applyLanguage(lang) {
+        const elements = document.querySelectorAll('[data-i18n]');
+        elements.forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (translations[lang] && translations[lang][key]) {
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = translations[lang][key];
+                else el.innerText = translations[lang][key];
+            }
+        });
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            if (btn.getAttribute('data-lang') === lang) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentLang = btn.getAttribute('data-lang');
+            applyLanguage(currentLang);
+        });
+    });
+    applyLanguage('cs');
+
+    // INIT MAP using coordinates from the Google Maps link (50.0757083, 14.450191)
+    function initElectricMap() {
+        const coords = [50.0757083, 14.450191];
+        const map = L.map('sheepMap').setView(coords, 17);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> & CartoDB',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+        const customIcon = L.divIcon({
+            html: '<div style="background:#b87cff; border-radius:50%; padding:8px; border:2px solid #FFD966; box-shadow:0 0 12px #c08eff;">🐑⚡</div>',
+            iconSize: [40,40],
+            className: 'sheep-marker'
+        });
+        L.marker(coords, { icon: customIcon }).addTo(map)
+            .bindPopup('<b>The Electric Sheep Book Bar</b><br>LGBTQ+ friendly literary bar<br>✨ temporarily closed — reopening 2025 ✨')
+            .openPopup();
+    }
+
+    // intro animation + main visibility + map init after load
+    window.addEventListener('load', () => {
+        const intro = document.getElementById('introOverlay');
+        const mainWrap = document.getElementById('mainContent');
+        setTimeout(() => {
+            if (intro) intro.classList.add('fade-out');
+            mainWrap.classList.add('visible');
+            setTimeout(() => { if(intro) intro.style.display = 'none'; }, 1500);
+        }, 2100);
+        setTimeout(() => {
+            if (document.getElementById('sheepMap')) initElectricMap();
+        }, 600);
+    });
+
+    // smooth anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            const hash = this.getAttribute('href').substring(1);
+            const target = document.getElementById(hash);
+            if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+</script>
+</body>
+</html>
